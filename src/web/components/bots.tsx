@@ -17,6 +17,7 @@ import type { Activity, Schedule, Task } from '../../shared/contracts';
 import { botEmojis, pickBotName, type BotOpenSource } from '../../shared/bot-profile';
 import { defaultNodClayAvatar, parseClayAvatar, pickBotClayAvatar } from '../../shared/clay-avatar';
 import { botActivity, botPath, botsChanged, toast, type Bot } from '../lib/bots';
+import { api, errorMessage } from '../lib/api';
 import { clayRoles } from '../lib/clay-avatar';
 import {
   Blocks,
@@ -276,6 +277,14 @@ const sidebarFootItems = sidebarItems.flatMap((item) => {
   return icon ? [{ ...item, icon }] : [];
 });
 
+const QP = 'Quick · ';
+const isQuickBot = (b?: Bot) => !!b?.name.startsWith(QP);
+const focusComp = () => {
+  let n = 30;
+  const f = () => window.dispatchEvent(new Event('nod:focus-composer', { cancelable: true })) && --n > 0 && requestAnimationFrame(f);
+  requestAnimationFrame(f);
+};
+
 export function BotNav({
   bots,
   activity,
@@ -308,6 +317,24 @@ export function BotNav({
   const [menu, setMenu] = useState<{ bot: Bot; point: { x: number; y: number } }>();
   const [editing, setEditing] = useState<Bot>();
   const [removing, setRemoving] = useState<Bot>();
+  const [quickBusy, setQuickBusy] = useState(false);
+  async function createQuickChat() {
+    if (quickBusy) return;
+    setQuickBusy(true);
+    try {
+      const c = await api<Bot>('/api/bots', {
+        method: 'POST',
+        body: JSON.stringify({ name: QP + Math.random().toString(36).slice(2, 6), source: 'sidebar' }),
+      });
+      botsChanged();
+      onNavigate(botPath(c.id));
+      focusComp();
+    } catch (e) {
+      toast(errorMessage(e));
+    } finally {
+      setQuickBusy(false);
+    }
+  }
   const ids = bots.map((bot) => bot.id).join();
   const list = useRef<HTMLUListElement>(null);
   const rowTops = useRef(new Map<string, number>());
@@ -351,12 +378,7 @@ export function BotNav({
   const chatLink = (path: string) => (event: MouseEvent) => {
     link(path)(event);
     if (!event.defaultPrevented) return;
-    let frames = 30;
-    const focus = () => {
-      const handled = !window.dispatchEvent(new Event('nod:focus-composer', { cancelable: true }));
-      if (!handled && --frames > 0) requestAnimationFrame(focus);
-    };
-    requestAnimationFrame(focus);
+    focusComp();
   };
   const openMenu = (bot: Bot, point: { x: number; y: number }) => setMenu({ bot, point });
   return (
@@ -364,6 +386,16 @@ export function BotNav({
       <div className="bot-top">
         <Button variant="ghost" size="icon" aria-label="New nod" onClick={() => newBot('sidebar')}>
           <Plus size={16} aria-hidden="true" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Quick chat"
+          title="New throwaway chat"
+          disabled={quickBusy}
+          onClick={() => void createQuickChat()}
+        >
+          <FileText size={16} aria-hidden="true" />
         </Button>
       </div>
       <Tooltip
@@ -529,7 +561,22 @@ export function ChatTop({
   toolsRef?(element: HTMLDivElement | null): void;
 }) {
   const panel = useContext(PanelContext);
+  const [deleting, setDeleting] = useState(false);
   const summary = bot ? bot.job || 'No job yet' : 'Your main assistant';
+  async function deleteQuickChat() {
+    if (!bot || deleting) return;
+    setDeleting(true);
+    try {
+      await api(`/api/bots/${bot.id}`, { method: 'DELETE' });
+      botsChanged();
+      toast('Deleted');
+      history.pushState({}, '', '/');
+      dispatchEvent(new PopStateEvent('popstate'));
+    } catch (e) {
+      toast(errorMessage(e));
+      setDeleting(false);
+    }
+  }
   return (
     <header className="chat-top">
       <h1 className="chat-pill-wrap">
@@ -570,6 +617,18 @@ export function ChatTop({
           )}
         </button>
       </h1>
+      {isQuickBot(bot) && (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Delete quick chat"
+          title="Delete now"
+          disabled={deleting}
+          onClick={() => void deleteQuickChat()}
+        >
+          <X size={15} aria-hidden="true" />
+        </Button>
+      )}
       <div className="chat-top-tools" ref={toolsRef} />
     </header>
   );
