@@ -107,7 +107,7 @@ export function buildLeanSystemPrompt(
     lines.push('', 'Active modules:', ...hints.map((h) => `- ${h}`));
   }
   if (chat) {
-    lines.push('', 'Answer directly once you have the tool output. Never stop at "ready to help" without calling the requested tool.');
+    lines.push('', 'CRITICAL: nod_tool_search only LOADS a tool—it does NOT answer the user. Immediately invoke the loaded tool next and report its actual returned data.');
   }
   return lines.join('\n');
 }
