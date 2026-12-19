@@ -1,3 +1,19 @@
+## About This Fork (`1Jamie/nod` — `local-p40`)
+
+Personal fork of [`n8n-io/nod`](https://github.com/n8n-io/nod) tuned to run **local P40-class models (4B–9B / small MoEs)** reliably and fast without stripping away upstream capabilities.
+
+### Key Changes on `local-p40`
+- **Quick chat & one-click delete (`src/web/components/bots.tsx`):** Adds a sidebar Quick chat button (`Quick · <code>`) for clean, low-context throwaway chats and a no-confirmation delete button in the header (only on `Quick · ` chats; custom bots keep full dialogs).
+- **Verbatim-section dynamic prompt assembly (`src/runtime/dynamic-assembly.ts`, `src/runtime/tool-index-store.ts`):** Splits Nod's existing upstream prompt constants into verbatim on-demand modules (zero rules rewritten/deleted) behind `NOD_DYNAMIC_PROMPTS=1`.
+  - **KV-cache friendly:** Static core prefix + turn-matched verbatim sections appended after it.
+  - **3-layer selector:** Structural runtime signals + `bot.job`/`bot.instructions` seeding + keyword/phrase router + short follow-up carry-forward (with `tool-index-store.ts` ready for optional CPU-pinned `nomic-embed-text` dual-channel scoring).
+  - **Quick-chat memory gating:** Skips `memoryForThisRequest` on `Quick · ` chats by default unless the user explicitly asks to remember/recall.
+- **Eager MCP pre-loading & unused built-in demotion:** Promotes matched MCP tools (up to 10) directly to `exposure: 'direct'` via Nod's native `eager: true` hook, attaches verbatim domain guides to `deferred.guide` for mid-turn `nod_tool_search`, and demotes unused pre-eager built-in tools (`task`, `memory`, `codemode`, `skills`, `manage_apps`, `edit`, `read`, `bash`, `apps`, `write`) to `deferred` when their module isn't selected.
+
+Upstream sync: `upstream` → `https://github.com/n8n-io/nod.git` (`main` tracks upstream; custom work lives on `local-p40`).
+
+---
+
 <p align="center">
   <a href="https://nod.n8n.io#gh-dark-mode-only"><img src="docs/src/assets/readme/hero-dark.webp" alt="n8n presents Nod: open source personal agent with its own computer" width="100%" /></a>
   <a href="https://nod.n8n.io#gh-light-mode-only"><img src="docs/src/assets/readme/hero.webp" alt="n8n presents Nod: open source personal agent with its own computer" width="100%" /></a>
