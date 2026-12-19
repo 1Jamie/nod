@@ -292,7 +292,7 @@ export function compactHistory(history: RuntimeContext['history']) {
 
 function mcpContext(catalog: ReturnType<typeof mcpToolNames>, compact = false) {
   if (!catalog.length) return '';
-  let budget = compact ? 0 : 150;
+  let budget = compact ? 80 : 150;
   const lines = catalog.map(({ server, namespace, tools, revision }) => {
     let index = '';
     if (tools.length && tools.length <= budget) {
