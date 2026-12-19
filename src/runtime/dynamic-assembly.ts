@@ -221,11 +221,12 @@ const TOOL_MODULE_RX: Array<[PromptModule, RegExp]> = [
   ['mail_calendar', /(gmail|mail|calendar|draft)/i],
   ['browser_web', /(fetch_content|web_search|browser)/i],
   ['schedules', /schedule/i],
-  ['files_workspace', /(share_file|read_file|write_file|files|bash)/i],
+  ['files_workspace', /^(share_file|read_file|write_file|files|bash|read|edit|write)$/i],
   ['memory_prefs', /(memory|history_search|notification_preferences)/i],
   ['team_bots', /^(bot|task)$/i],
 ];
 
+const DEMOTE_WHEN_UNUSED_RX = /^(task|memory|codemode|skills|manage_apps|edit|read|bash|apps|write)$/;
 const ALWAYS_DIRECT_RX = /^(send_message|ask_user|nod_tool_search|react_to_message)$/;
 
 export function toolModuleOf(toolName: string): PromptModule | null {
@@ -264,6 +265,19 @@ export function applyToolExposure<
         ? `${tool.deferred.guide}\n\n${verbatim}`
         : verbatim;
       return { ...tool, deferred: { ...tool.deferred, guide } };
+    }
+    // Demote unused pre-eager built-in tools to deferred (still reachable via nod_tool_search).
+    if (DEMOTE_WHEN_UNUSED_RX.test(tool.name) && (!mod || !modules.has(mod))) {
+      const guide = mod ? sectionText(mod, workspaceInstructions) : undefined;
+      return {
+        ...tool,
+        eager: false,
+        deferred: {
+          namespace: 'nod',
+          description: 'Nod built-in tools (load on demand)',
+          ...(guide ? { guide } : {}),
+        },
+      };
     }
     return tool;
   });
