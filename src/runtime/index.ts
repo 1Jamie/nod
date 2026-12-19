@@ -1,3 +1,4 @@
+import { filterToolsForTurn, isDynamicPromptsEnabled, selectModules } from './dynamic-assembly.ts';
 import type { FlightSearch } from '../ports/flights.ts';
 import { presentationInputSchema, type Presentation } from '../shared/presentation.ts';
 import { proactiveUpdateSchema, sourceReadSchema } from '../shared/proactivity.ts';
@@ -1349,8 +1350,9 @@ export function createAgentRuntime(dependencies: {
               context.background,
               compact,
             );
-      const system = instructions(false);
-      const owner = ownerContext(context, catalog);
+      const dynamicOn = isDynamicPromptsEnabled() && !context.proactivity;
+      const system = instructions(dynamicOn);
+      const owner = dynamicOn ? compactOwnerContext(context, catalog) : ownerContext(context, catalog);
       const compactInstructions = {
         ...instructions(true),
         ownerContext: compactOwnerContext(context, catalog),
@@ -1748,7 +1750,7 @@ export function createAgentRuntime(dependencies: {
         ...system,
         ownerContext: owner,
         compactInstructions,
-        tools,
+        tools: dynamicOn ? filterToolsForTurn(tools, selectModules(context.prompt)) : tools,
         workspace,
         ...(context.readAudio ? { readAudio: context.readAudio } : {}),
         timeZone: context.timeZone,

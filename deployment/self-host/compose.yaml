@@ -12,6 +12,7 @@ services:
     environment:
       NODE_ENV: production
       NOD_ENVIRONMENT: production
+      NOD_DYNAMIC_PROMPTS: ${NOD_DYNAMIC_PROMPTS:-1}
       NOD_HOST: 0.0.0.0
       PORT: ${PORT:-4310}
       NOD_DATA_ROOT: /var/lib/nod

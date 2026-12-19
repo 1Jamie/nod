@@ -1,3 +1,4 @@
+import { buildDynamicHints, isDynamicPromptsEnabled, isQuickChat, selectModules, wantsMemoryRecall } from './dynamic-assembly.ts';
 import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 import type { RuntimeContext, SkillLibrary } from '../ports/agent.ts';
@@ -432,6 +433,9 @@ function teamGuide(context: RuntimeContext, mode: string) {
     : '';
   if (mode === 'background') return identity ? `${identity}\n` : '';
   if (!(context.bot || context.bots?.length)) return '';
+  if (isDynamicPromptsEnabled() && (isQuickChat(context.bot?.name) || !selectModules(context.prompt).has('team_bots'))) {
+    return identity ? `${identity}\n` : '';
+  }
   const routing =
     !context.bot && mode === 'conversation'
       ? `For work the owner assigns to a named bot (including @mentions), or clearly matching one bot's job or team ownership, call task start with botId from bots. Resolve references like “do this” from conversation and supply a complete brief. A mention identifies a bot, not necessarily a request to delegate. Handle management, ambiguous and general requests yourself. For corrections use task reply with existing delegated task ids. To stop a bot's current work use task stop {botId}; for one task use {id} from bot list. Only stop work the owner asks to stop. For recurring requests schedule directly on that bot. Standalone bots report back themselves. If you need their results for further work, instead start one main task with assignments:[{botId,title,doneWhen,brief}] and your own synthesis goal. It automatically runs after all assignments settle. Do not poll. For a manual draft transfer instead of assigning work, use the pass presentation.`
@@ -526,11 +530,11 @@ function requestParts(
       : {}),
     ...(context.withdrawnRequest ? { withdrawnRequest: context.withdrawnRequest } : {}),
     ...(context.confirmedActions?.length ? { confirmedActions: context.confirmedActions } : {}),
-    ...(context.memoryBrief
+    ...(context.memoryBrief && (!isDynamicPromptsEnabled() || !isQuickChat(context.bot?.name) || wantsMemoryRecall(context.prompt))
       ? {
           memoryForThisRequest: untrustedBlock(
             memoryEvidenceSource,
-            JSON.stringify(memoryForPrompt(context.memoryBrief, 32_000)),
+            JSON.stringify(memoryForPrompt(context.memoryBrief, isDynamicPromptsEnabled() ? 4_000 : 32_000)),
           ),
         }
       : {}),
@@ -550,6 +554,12 @@ function requestParts(
       : {}),
     workspaceAttachments: workspaceAttachments(context.attachments, omittedImages),
     ...(context.conversationLanguage ? { conversationLanguage: context.conversationLanguage } : {}),
+    ...(isDynamicPromptsEnabled()
+      ? (() => {
+          const hints = buildDynamicHints(selectModules(context.prompt));
+          return hints.length ? { dynamicHints: hints } : {};
+        })()
+      : {}),
     currentInstruction: context.prompt,
     ...(imageAnalysis ? { imageAnalysis } : {}),
   };
