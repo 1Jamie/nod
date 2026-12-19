@@ -1,4 +1,4 @@
-import { buildLeanSystemPrompt, filterToolsForTurn, isDynamicPromptsEnabled, selectModules } from './dynamic-assembly.ts';
+import { applyToolExposure, assembleVerbatimPrompt, isDynamicPromptsEnabled, selectTurnModules } from './dynamic-assembly.ts';
 import type { FlightSearch } from '../ports/flights.ts';
 import { presentationInputSchema, type Presentation } from '../shared/presentation.ts';
 import { proactiveUpdateSchema, sourceReadSchema } from '../shared/proactivity.ts';
@@ -1351,12 +1351,30 @@ export function createAgentRuntime(dependencies: {
               compact,
             );
       const dynamicOn = isDynamicPromptsEnabled() && !context.proactivity;
-      const dynamicModules = dynamicOn ? selectModules(context.prompt) : new Set<never>();
+      const prevUserPrompt = dynamicOn
+        ? context.history.findLast((item) => item.role === 'user')?.text
+        : undefined;
+      const dynamicModules = dynamicOn
+        ? selectTurnModules({
+            prompt: context.prompt,
+            prevUserPrompt,
+            botName: context.bot?.name,
+            botSeed: [context.bot?.job, context.bot?.instructions].filter(Boolean).join(' '),
+            historyCount: context.history.length,
+            hasAttachments: Boolean(context.attachments?.length),
+            quietHours: Boolean(context.quietHours),
+            speechMode: context.speech?.mode,
+            spendingLimitReached: Boolean(context.spendingLimitReached),
+            hasActiveTasks: Boolean(context.tasks?.some((t) => !t.closedAt)),
+            hasBots: Boolean(context.bots?.length),
+          })
+        : new Set<never>();
       const system = dynamicOn
-        ? {
-            systemPrompt: buildLeanSystemPrompt(dynamicModules, !context.taskContext && !context.background),
-            sharedSystemPrompt: buildLeanSystemPrompt(dynamicModules, !context.taskContext && !context.background),
-          }
+        ? assembleVerbatimPrompt(dynamicModules, {
+            chat: !context.taskContext && !context.background,
+            task: Boolean(context.taskContext),
+            workspaceInstructions: workspace.instructions,
+          })
         : instructions(false);
       const owner = dynamicOn ? compactOwnerContext(context, catalog) : ownerContext(context, catalog);
       const compactInstructions = {
@@ -1756,7 +1774,7 @@ export function createAgentRuntime(dependencies: {
         ...system,
         ownerContext: owner,
         compactInstructions,
-        tools: dynamicOn ? filterToolsForTurn(tools, dynamicModules) : tools,
+        tools: dynamicOn ? applyToolExposure(tools, dynamicModules, 10, workspace.instructions) : tools,
         workspace,
         ...(context.readAudio ? { readAudio: context.readAudio } : {}),
         timeZone: context.timeZone,

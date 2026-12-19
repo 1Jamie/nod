@@ -5,6 +5,7 @@ import path from 'node:path';
 export interface ToolIndexState {
   version: 1;
   hashes: Record<string, string>;
+  vectors?: Record<string, number[]>;
   alerts: string[];
   updatedAt: string;
 }
@@ -25,6 +26,7 @@ export function loadToolIndex(filePath = DEFAULT_PATH): ToolIndexState {
       return {
         version: 1,
         hashes: raw.hashes,
+        vectors: raw.vectors && typeof raw.vectors === 'object' ? raw.vectors : {},
         alerts: Array.isArray(raw.alerts) ? raw.alerts.map(String) : [],
         updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
       };
@@ -32,7 +34,7 @@ export function loadToolIndex(filePath = DEFAULT_PATH): ToolIndexState {
   } catch {
     // Missing or unreadable cache starts fresh.
   }
-  return { version: 1, hashes: {}, alerts: [], updatedAt: '' };
+  return { version: 1, hashes: {}, vectors: {}, alerts: [], updatedAt: '' };
 }
 
 export function saveToolIndex(state: ToolIndexState, filePath = DEFAULT_PATH): void {
@@ -44,4 +46,34 @@ export function saveToolIndex(state: ToolIndexState, filePath = DEFAULT_PATH): v
   } catch {
     // Best-effort cache persistence; never break a live turn.
   }
+}
+
+export function cosineSimilarity(a: number[], b: number[]): number {
+  const n = Math.min(a.length, b.length);
+  if (!n) return 0;
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < n; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  const denom = Math.sqrt(na) * Math.sqrt(nb);
+  return denom > 0 ? dot / denom : 0;
+}
+
+/** HGA-inspired dual-channel (intent + body) score fusion with noise floor. */
+export function fusedSimilarity(
+  simIntent: number | null,
+  simBody: number | null,
+  alpha = 0.65,
+  noiseFloor = 0.25,
+): number {
+  const si = simIntent !== null && simIntent >= noiseFloor ? simIntent : null;
+  const sb = simBody !== null && simBody >= noiseFloor ? simBody : null;
+  const wi = si !== null ? alpha : 0;
+  const wb = sb !== null ? 1 - alpha : 0;
+  const denom = wi + wb;
+  return denom > 0 ? (wi * (si ?? 0) + wb * (sb ?? 0)) / denom : 0;
 }
