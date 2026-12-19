@@ -228,6 +228,7 @@ const TOOL_MODULE_RX: Array<[PromptModule, RegExp]> = [
 
 const DEMOTE_WHEN_UNUSED_RX = /^(task|memory|codemode|skills|manage_apps|edit|read|bash|apps|write)$/;
 const ALWAYS_DIRECT_RX = /^(send_message|ask_user|nod_tool_search|react_to_message)$/;
+const HIGH_PRIORITY_PROMOTE_RX = /(list_reports|get_report|queue_investigation|gh_list_issues|gh_get_issue|gh_list_repos|list_channels|read_messages|list_guilds)$/i;
 
 export function toolModuleOf(toolName: string): PromptModule | null {
   for (const [mod, rx] of TOOL_MODULE_RX) {
@@ -239,13 +240,27 @@ export function toolModuleOf(toolName: string): PromptModule | null {
 /**
  * Promote turn-matched tools to `eager: true` (omitting `deferred` so
  * providers/pi/index.ts exposes them directly on turn 1 with zero nod_tool_search hop),
- * capped at `maxEager`. Unmatched deferred tools keep their verbatim domain section in
+ * capped at `maxEager`. Core read/report tools are prioritized before lower-frequency
+ * tools when multiple modules are active (e.g. discord + github_reports).
+ * Unmatched deferred tools keep their verbatim domain section in
  * `deferred.guide` so mid-turn nod_tool_search calls auto-inject it.
  */
 export function applyToolExposure<
   T extends { name: string; eager?: boolean; deferred?: { namespace: string; description: string; guide?: string } },
->(tools: T[], modules: Set<PromptModule>, maxEager = 10, workspaceInstructions = ''): T[] {
-  let promoted = 0;
+>(tools: T[], modules: Set<PromptModule>, maxEager = 12, workspaceInstructions = ''): T[] {
+  const promoteSet = new Set<string>();
+  const matched = tools.filter((t) => {
+    if (ALWAYS_DIRECT_RX.test(t.name)) return false;
+    const mod = toolModuleOf(t.name);
+    return Boolean(mod && modules.has(mod));
+  });
+  matched.sort((a, b) => {
+    const pa = HIGH_PRIORITY_PROMOTE_RX.test(a.name) ? 0 : 1;
+    const pb = HIGH_PRIORITY_PROMOTE_RX.test(b.name) ? 0 : 1;
+    return pa - pb;
+  });
+  for (const t of matched.slice(0, maxEager)) promoteSet.add(t.name);
+
   return tools.map((tool) => {
     if (ALWAYS_DIRECT_RX.test(tool.name)) {
       const next = { ...tool, eager: true } as T;
@@ -253,8 +268,7 @@ export function applyToolExposure<
       return next;
     }
     const mod = toolModuleOf(tool.name);
-    if (mod && modules.has(mod) && promoted < maxEager) {
-      promoted += 1;
+    if (promoteSet.has(tool.name)) {
       const next = { ...tool, eager: true } as T;
       delete next.deferred;
       return next;

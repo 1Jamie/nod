@@ -1774,7 +1774,7 @@ export function createAgentRuntime(dependencies: {
         ...system,
         ownerContext: owner,
         compactInstructions,
-        tools: dynamicOn ? applyToolExposure(tools, dynamicModules, 10, workspace.instructions) : tools,
+        tools: dynamicOn ? applyToolExposure(tools, dynamicModules, 12, workspace.instructions) : tools,
         workspace,
         ...(context.readAudio ? { readAudio: context.readAudio } : {}),
         timeZone: context.timeZone,
