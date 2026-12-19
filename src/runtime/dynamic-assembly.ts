@@ -226,8 +226,8 @@ const TOOL_MODULE_RX: Array<[PromptModule, RegExp]> = [
   ['team_bots', /^(bot|task)$/i],
 ];
 
-const DEMOTE_WHEN_UNUSED_RX = /^(task|memory|codemode|skills|manage_apps|edit|read|bash|apps|write)$/;
-const ALWAYS_DIRECT_RX = /^(send_message|ask_user|nod_tool_search|react_to_message)$/;
+const DEMOTE_WHEN_UNUSED_RX = /^(memory|codemode|skills|manage_apps|edit|read|bash|apps|write)$/;
+const ALWAYS_DIRECT_RX = /^(send_message|ask_user|nod_tool_search|react_to_message|task)$/;
 const HIGH_PRIORITY_PROMOTE_RX = /(list_reports|get_report|queue_investigation|gh_list_issues|gh_get_issue|gh_list_repos|list_channels|read_messages|list_guilds)$/i;
 
 export function toolModuleOf(toolName: string): PromptModule | null {
