@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyToolExposure, selectTurnModules } from './dynamic-assembly.ts';
+import { applyToolExposure, selectTurnModules } from '../src/runtime/dynamic-assembly.ts';
 
 test('selectTurnModules detects discord, github_reports, and schedules', () => {
   const mods = selectTurnModules({
