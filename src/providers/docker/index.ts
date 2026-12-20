@@ -144,6 +144,9 @@ export function createDockerWorkspace(options: {
   recoveryTimeoutMs?: number;
   recoveryIntervalMs?: number;
 }): Workspace {
+  if (process.env.NOD_DISABLE_DOCKER === '1') {
+    throw new Error('Docker workspace provider is disabled by NOD_DISABLE_DOCKER=1 (Profile B Developer Console)');
+  }
   const ready = options.ready;
   const recoveryTimeoutMs = options.recoveryTimeoutMs ?? daemonRecoveryTimeoutMs;
   const recoveryIntervalMs = options.recoveryIntervalMs ?? daemonRecoveryIntervalMs;

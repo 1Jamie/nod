@@ -16,6 +16,7 @@ import type { PoolClient } from 'pg';
 import type { createAccountSession } from './account.ts';
 import type { SpeechService } from './speech.ts';
 import { messageInput, registerAudioMessages } from './audio-messages.ts';
+import { registerSpokeRackAdapter } from './spokerack-adapter.ts';
 import { messageTooLongError } from '../shared/message-limits.ts';
 import type { ServerResponse } from 'node:http';
 import { z } from 'zod';
@@ -447,6 +448,13 @@ export async function createApp(dependencies: AppDependencies = {}) {
   app.get('/api/health', async () => {
     await pool.query('SELECT 1');
     return { ok: true };
+  });
+  registerSpokeRackAdapter(app, async () => {
+    const r = await pool.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM turns WHERE owner_id=$1 AND status='running'`,
+      [ownerId],
+    );
+    return r.rows[0]?.n ?? 0;
   });
   if (desktopAccess)
     app.get('/api/desktop/status', async () => {

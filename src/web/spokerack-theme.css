@@ -1,0 +1,64 @@
+/* SpokeRack Layer C Presentation Override for Nod (drop-in over src/web/theme.css).
+ * Maps Nod's CSS custom properties to SpokeRack's neutral zinc/carbon appliance palette
+ * without modifying Nod's core workflow editor code.
+ */
+:root,
+:root[data-theme='spokerack'] {
+  color-scheme: dark;
+  --white: #e6e8ec;
+  --black: #0c0d0f;
+  --gray-0: #131518;
+  --gray-10: #101215;
+  --gray-15: #171a1f;
+  --gray-20: #1a1d22;
+  --gray-25: #20242a;
+  --gray-30: #262a30;
+  --gray-40: #343a43;
+  --gray-50: #525964;
+  --gray-60: #737b87;
+  --gray-70: #8b929c;
+  --gray-80: #b2b8c2;
+  --gray-85: #cbd0d8;
+  --gray-90: #e6e8ec;
+
+  --color-bg-page: #0c0d0f;
+  --color-bg-sidebar: #101215;
+  --color-bg-inverse: #e6e8ec;
+  --color-bg-raised: #131518;
+  --color-bg-overlay: #16191e;
+  --color-bg-subtle: #171a1f;
+  --color-bg-strong: #1a1d22;
+  --hover: #1f2329;
+  --nav-hover: #1a1d22;
+
+  --color-text: #e6e8ec;
+  --color-text-secondary: #b2b8c2;
+  --color-text-tertiary: #8b929c;
+  --color-text-placeholder: #6b7280;
+  --color-text-inverse: #0c0d0f;
+  --color-base: #e6e8ec;
+
+  --color-border: #262a30;
+  --color-border-secondary: #20242a;
+  --color-border-tertiary: #1a1d22;
+  --color-border-quaternary: #16191e;
+
+  --accent: #e6e8ec;
+  --accent-soft: #1c2026;
+  --accent-border: #343a43;
+  --link: #c9d1d9;
+  --link-hover: #ffffff;
+  --primary: #e6e8ec;
+  --primary-hover: #ffffff;
+  --primary-pressed: #cbd0d8;
+  --primary-foreground: #0c0d0f;
+
+  --chat-sent: #1c2026;
+  --chat-sent-foreground: #e6e8ec;
+  --control: #171a1f;
+  --control-hover: #1f2329;
+  --control-foreground: #e6e8ec;
+  --control-active: #262a30;
+  --input-background: #0e1013;
+  --input-hover: #343a43;
+}
