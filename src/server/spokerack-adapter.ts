@@ -76,9 +76,54 @@ export function registerSpokeRackAdapter(
     docker_disabled: process.env.NOD_DISABLE_DOCKER === '1',
   }));
 
+  // Username/password sign-in backed by SpokeRack Hub (no passwords stored in Nod).
+  app.post('/api/auth/spokerack-login', async (request: FastifyRequest, reply: FastifyReply) => {
+    const hubUrl = (process.env.SR_HUB_URL || '').replace(/\/$/, '');
+    if (!hubUrl) {
+      return reply.code(503).send({ error: 'SR_HUB_URL is not configured for SpokeRack login' });
+    }
+    const body = (request.body || {}) as { username?: string; password?: string };
+    const username = String(body.username || '').trim();
+    const password = String(body.password || '');
+    if (!username || !password) {
+      return reply.code(400).send({ error: 'username and password are required' });
+    }
+    try {
+      const res = await fetch(`${hubUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; user?: { id?: string; username?: string; role?: string } };
+      if (!res.ok) {
+        return reply.code(res.status === 429 ? 429 : 401).send({ error: data.error || 'invalid username or password' });
+      }
+      const role = String(data.user?.role || '').toLowerCase();
+      if (profile === 'org-nod' && role !== 'admin') {
+        return reply.code(403).send({ error: 'Org Workflow Engine (Nod) requires administrator role' });
+      }
+      if (process.env.NOD_AUTH_TOKEN) {
+        const port = process.env.PORT || '4310';
+        const isHttps = String(request.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
+        reply.header(
+          'Set-Cookie',
+          `nod-access-${port}=${encodeURIComponent(process.env.NOD_AUTH_TOKEN)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400${isHttps ? '; Secure' : ''}`,
+        );
+      }
+      lastActivityAt = new Date().toISOString();
+      return reply.code(200).send({ ok: true, user: { username: data.user?.username || username, role } });
+    } catch {
+      return reply.code(502).send({ error: 'unable to reach SpokeRack Hub for sign-in' });
+    }
+  });
+
   app.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     for (const h of UNTRUSTED_HEADERS) delete request.headers[h];
-    if (request.url === '/api/health' || request.url === '/internal/activity') return;
+    if (
+      request.url === '/api/health' ||
+      request.url === '/internal/activity' ||
+      request.url === '/api/auth/spokerack-login'
+    ) return;
     if (!enforce) {
       lastActivityAt = new Date().toISOString();
       return;

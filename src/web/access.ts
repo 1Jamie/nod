@@ -11,6 +11,48 @@ function showAccess() {
   const { signal } = listeners;
   const page = template('#access') as DocumentFragment;
   const form = page.querySelector('form')!;
+  // SpokeRack username/password sign-in (replaces bare "Connect" as primary flow)
+  const srBox = document.createElement('form');
+  srBox.style.cssText = 'display:grid;gap:10px;margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--color-border-secondary);';
+  srBox.innerHTML = `
+    <div style="font-size:13px;font-weight:600;color:var(--color-text)">Sign in with SpokeRack</div>
+    <input name="sr_user" type="text" autocomplete="username" placeholder="Username" required
+      style="width:100%;height:40px;padding:0 12px;border-radius:var(--control-radius);border:1px solid var(--color-border);background:var(--input-background);color:var(--color-text);font:inherit" />
+    <input name="sr_pass" type="password" autocomplete="current-password" placeholder="Password" required
+      style="width:100%;height:40px;padding:0 12px;border-radius:var(--control-radius);border:1px solid var(--color-border);background:var(--input-background);color:var(--color-text);font:inherit" />
+    <button type="submit" style="height:40px;border-radius:var(--control-radius);border:none;background:var(--primary);color:var(--primary-foreground);font-weight:600;cursor:pointer">Sign in</button>
+    <div data-sr-err style="font-size:12px;color:var(--error);min-height:16px"></div>
+  `;
+  srBox.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const u = srBox.querySelector<HTMLInputElement>('[name=sr_user]')!;
+    const p = srBox.querySelector<HTMLInputElement>('[name=sr_pass]')!;
+    const b = srBox.querySelector<HTMLButtonElement>('[type=submit]')!;
+    const e = srBox.querySelector<HTMLElement>('[data-sr-err]')!;
+    e.textContent = '';
+    b.disabled = true;
+    b.textContent = 'Signing in…';
+    try {
+      const r = await fetch('/api/auth/spokerack-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u.value.trim(), password: p.value }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { error?: string };
+      if (!r.ok) {
+        e.textContent = j.error || `Sign-in failed (${r.status})`;
+        b.disabled = false;
+        b.textContent = 'Sign in';
+        return;
+      }
+      location.reload();
+    } catch {
+      e.textContent = 'Unable to reach server.';
+      b.disabled = false;
+      b.textContent = 'Sign in';
+    }
+  };
+  form.before(srBox);
   const input = form.querySelector('input')!;
   const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
   const connect = submit.textContent;
