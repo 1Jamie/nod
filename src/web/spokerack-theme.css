@@ -1,34 +1,19 @@
-/* SpokeRack Layer C Presentation Override for Nod (drop-in over src/web/theme.css).
- * Maps Nod's CSS custom properties to SpokeRack's neutral zinc/carbon appliance palette
- * without modifying Nod's core workflow editor code.
+/* SpokeRack Layer C Presentation Override for Nod (layer over src/web/theme.css).
+ * Preserves Nod's raw --white / --black / --gray-* scale so built-in dark/light
+ * selectors stay intact, and overrides ONLY semantic dark-mode surface, text,
+ * border, accent, and radius tokens to match SpokeRack's neutral zinc/carbon palette.
  */
-:root,
+:root[data-theme='dark'],
 :root[data-theme='spokerack'] {
   color-scheme: dark;
-  --white: #e6e8ec;
-  --black: #0c0d0f;
-  --gray-0: #131518;
-  --gray-10: #101215;
-  --gray-15: #171a1f;
-  --gray-20: #1a1d22;
-  --gray-25: #20242a;
-  --gray-30: #262a30;
-  --gray-40: #343a43;
-  --gray-50: #525964;
-  --gray-60: #737b87;
-  --gray-70: #8b929c;
-  --gray-80: #b2b8c2;
-  --gray-85: #cbd0d8;
-  --gray-90: #e6e8ec;
 
   --color-bg-page: #0c0d0f;
   --color-bg-sidebar: #101215;
-  --color-bg-inverse: #e6e8ec;
   --color-bg-raised: #131518;
-  --color-bg-overlay: #16191e;
-  --color-bg-subtle: #171a1f;
-  --color-bg-strong: #1a1d22;
-  --hover: #1f2329;
+  --color-bg-overlay: #181b20;
+  --color-bg-subtle: #15181d;
+  --color-bg-strong: #1c2026;
+  --hover: #1a1d22;
   --nav-hover: #1a1d22;
 
   --color-text: #e6e8ec;
@@ -38,10 +23,10 @@
   --color-text-inverse: #0c0d0f;
   --color-base: #e6e8ec;
 
-  --color-border: #262a30;
-  --color-border-secondary: #20242a;
-  --color-border-tertiary: #1a1d22;
-  --color-border-quaternary: #16191e;
+  --color-border: #2c3138;
+  --color-border-secondary: #262a30;
+  --color-border-tertiary: #1f2228;
+  --color-border-quaternary: #181b20;
 
   --accent: #e6e8ec;
   --accent-soft: #1c2026;
@@ -56,9 +41,32 @@
   --chat-sent: #1c2026;
   --chat-sent-foreground: #e6e8ec;
   --control: #171a1f;
-  --control-hover: #1f2329;
+  --control-hover: #22262d;
+  --control-active: #2a2f38;
   --control-foreground: #e6e8ec;
-  --control-active: #262a30;
   --input-background: #0e1013;
   --input-hover: #343a43;
+  --ring: #6b7685;
+  --selection: #2a2f38;
+  --dot-grid: #262a30;
+  --switch-off: #343a43;
+  --switch-thumb: #e6e8ec;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b929c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  --error: #ff8e96;
+  --error-soft: #2c171a;
+  --success: #6ee7a8;
+  --success-soft: #14261d;
+  --warning: #f0c96d;
+  --warning-soft: #292212;
+  --info: #9cb4e8;
+  --info-soft: #181f2c;
+
+  --control-radius: 6px;
+  --input-radius: 6px;
+  --card-radius: 6px;
+  --chat-radius: 10px;
+  --dialog-radius: 8px;
+  --menu-radius: 6px;
+  --menu-item-radius: 4px;
 }
