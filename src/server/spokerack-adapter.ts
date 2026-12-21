@@ -104,7 +104,12 @@ export function registerSpokeRackAdapter(
       }
       if (process.env.NOD_AUTH_TOKEN) {
         const port = process.env.PORT || '4310';
-        const isHttps = String(request.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
+        const trustedProxies = (process.env.SR_TRUSTED_PROXIES || '127.0.0.1,::1').split(',').map((s) => s.trim()).filter(Boolean);
+        const peer = String(request.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+        const isTrustedProxy = trustedProxies.includes(peer);
+        const socketEncrypted = Boolean((request.socket as { encrypted?: boolean } | undefined)?.encrypted);
+        const protoHdr = String(request.headers['x-forwarded-proto'] || '').split(',')[0]!.trim().toLowerCase();
+        const isHttps = socketEncrypted || (isTrustedProxy && protoHdr === 'https');
         reply.header(
           'Set-Cookie',
           `nod-access-${port}=${encodeURIComponent(process.env.NOD_AUTH_TOKEN)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400${isHttps ? '; Secure' : ''}`,
